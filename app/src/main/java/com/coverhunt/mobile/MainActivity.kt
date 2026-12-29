@@ -201,6 +201,8 @@ private fun transfer(
             detected = "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(digest)
             return expectedFingerprint.isNotBlank() && detected == expectedFingerprint
         }
+
+        override fun findExistingAlgorithms(hostname: String, port: Int): List<String> = emptyList()
     })
     try {
         try { ssh.connect(host, port) } catch (e: Exception) {
