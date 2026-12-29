@@ -298,13 +298,7 @@ private fun transfer(
     // Acepta la clave del servidor sin validación de huella. La conexión sigue usando autenticación por contraseña.
     ssh.addHostKeyVerifier(PromiscuousVerifier())
     try {
-        try { ssh.connect(host, port) } catch (e: Exception) {
-            if (detected.isNotBlank()) {
-                if (expectedFingerprint.isBlank()) throw IllegalStateException("Primera conexión bloqueada. Huella detectada: $detected. Verifícala en la R36 y vuelve a intentar.")
-                throw IllegalStateException("La huella SSH no coincide. Detectada: $detected")
-            }
-            throw e
-        }
+        ssh.connect(host, port)
         ssh.authPassword(username, password)
         ssh.newSFTPClient().use { sftp ->
             uris.forEachIndexed { index, uri ->
