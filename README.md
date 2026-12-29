@@ -35,3 +35,6 @@ La verificación SSH implementa también la consulta de algoritmos existentes re
 
 
 Interfaz visual actualizada: panel oscuro con acentos rosa neón, tarjetas de conexión y selección de imágenes, y estado de transferencia mejorado.
+
+
+Icono de la aplicación actualizado con la ilustración de Nicole Demara para CoverHunt R36 Ultra.
