@@ -42,10 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.sftp.OpenMode
-import net.schmizz.sshj.transport.verification.HostKeyVerifier
-import java.security.PublicKey
-import java.security.MessageDigest
-import java.util.Base64
+import net.schmizz.sshj.transport.verification.PromiscuousVerifier
 import java.util.EnumSet
 
 private val Pink = Color(0xFFFF269B)
@@ -72,7 +69,6 @@ private fun CoverHuntScreen() {
     var username by remember { mutableStateOf(prefs.getString("username", "ark") ?: "ark") }
     var port by remember { mutableStateOf("22") }
     var password by remember { mutableStateOf("") }
-    var fingerprint by remember { mutableStateOf(prefs.getString("fingerprint", "") ?: "") }
     var images by remember { mutableStateOf(listOf<Uri>()) }
     var status by remember { mutableStateOf("Listo para conectar con tu consola") }
     var sending by remember { mutableStateOf(false) }
@@ -127,10 +123,7 @@ private fun CoverHuntScreen() {
                         }
                         OutlinedTextField(password, { password = it }, label = { Text("Contraseña SSH") }, singleLine = true,
                             visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = fieldColors())
-                        OutlinedTextField(fingerprint, { fingerprint = it }, label = { Text("Huella SSH SHA256") }, singleLine = true,
-                            modifier = Modifier.fillMaxWidth(), colors = fieldColors())
-                        Text("La primera conexión se bloquea hasta verificar la huella directamente en la R36 Ultra.",
-                            color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text("Conexión SSH mediante usuario y contraseña.", color = Muted, fontSize = 11.sp)
                     }
                 }
                 item {
@@ -192,14 +185,14 @@ private fun CoverHuntScreen() {
                                 scope.launch {
                                     try {
                                         val count = withContext(Dispatchers.IO) {
-                                            transfer(context, host, validPort, username, password, fingerprint.trim(), selected) { done, total, name ->
+                                            transfer(context, host, validPort, username, password, selected) { done, total, name ->
                                                 progress = done.toFloat() / total.coerceAtLeast(1)
                                                 progressText = "Enviando $done de $total · $name"
                                             }
                                         }
                                         status = "Transferencia completada: $count archivo(s)."
                                         images = emptyList()
-                                        prefs.edit().putString("host", host).putString("username", username).putString("fingerprint", fingerprint.trim()).apply()
+                                        prefs.edit().putString("host", host).putString("username", username).apply()
                                     } catch (e: Exception) {
                                         status = e.message ?: "No se pudo completar la transferencia."
                                     } finally { sending = false }
@@ -299,18 +292,11 @@ private fun displayName(context: Context, uri: Uri): String =
 
 private fun transfer(
     context: Context, host: String, port: Int, username: String, password: String,
-    expectedFingerprint: String, uris: List<Uri>, onProgress: (Int, Int, String) -> Unit
+    uris: List<Uri>, onProgress: (Int, Int, String) -> Unit
 ): Int {
     val ssh = SSHClient()
-    var detected = ""
-    ssh.addHostKeyVerifier(object : HostKeyVerifier {
-        override fun verify(hostname: String, port: Int, key: PublicKey): Boolean {
-            val digest = MessageDigest.getInstance("SHA-256").digest(key.encoded)
-            detected = "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(digest)
-            return expectedFingerprint.isNotBlank() && detected == expectedFingerprint
-        }
-        override fun findExistingAlgorithms(hostname: String, port: Int): List<String> = emptyList()
-    })
+    // Acepta la clave del servidor sin validación de huella. La conexión sigue usando autenticación por contraseña.
+    ssh.addHostKeyVerifier(PromiscuousVerifier())
     try {
         try { ssh.connect(host, port) } catch (e: Exception) {
             if (detected.isNotBlank()) {
