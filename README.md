@@ -27,3 +27,6 @@ La carpeta remota debe existir y el usuario SSH debe tener permisos de escritura
 
 ## Seguridad
 La conexión usa fijación de huella SSH SHA-256. No aceptes una huella que no hayas verificado directamente en la consola. La contraseña no se guarda en preferencias; permanece en memoria mientras la app está abierta.
+
+## Estado de compilación
+La verificación de compilación se ejecuta automáticamente mediante GitHub Actions en cada push a `main`.
