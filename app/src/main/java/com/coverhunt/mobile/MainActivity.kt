@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.sftp.OpenMode
+import net.schmizz.sshj.transport.verification.HostKeyVerifier
+import java.security.PublicKey
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.EnumSet
@@ -193,11 +195,13 @@ private fun transfer(
 ): Int {
     val ssh = SSHClient()
     var detected = ""
-    ssh.addHostKeyVerifier { _, _, key ->
-        val digest = MessageDigest.getInstance("SHA-256").digest(key.encoded)
-        detected = "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(digest)
-        expectedFingerprint.isNotBlank() && detected == expectedFingerprint
-    }
+    ssh.addHostKeyVerifier(object : HostKeyVerifier {
+        override fun verify(hostname: String, port: Int, key: PublicKey): Boolean {
+            val digest = MessageDigest.getInstance("SHA-256").digest(key.encoded)
+            detected = "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(digest)
+            return expectedFingerprint.isNotBlank() && detected == expectedFingerprint
+        }
+    })
     try {
         try { ssh.connect(host, port) } catch (e: Exception) {
             if (detected.isNotBlank()) {
