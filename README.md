@@ -32,3 +32,6 @@ La conexión usa fijación de huella SSH SHA-256. No aceptes una huella que no h
 La verificación de compilación se ejecuta automáticamente mediante GitHub Actions en cada push a `main`.
 
 La verificación SSH implementa también la consulta de algoritmos existentes requerida por SSHJ.
+
+
+Interfaz visual actualizada: panel oscuro con acentos rosa neón, tarjetas de conexión y selección de imágenes, y estado de transferencia mejorado.
