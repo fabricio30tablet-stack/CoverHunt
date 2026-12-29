@@ -41,9 +41,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.schmizz.sshj.SSHClient
+import org.bouncycastle.jce.provider.BouncyCastleProvider
+import java.security.Security
 import net.schmizz.sshj.sftp.OpenMode
 import net.schmizz.sshj.transport.verification.PromiscuousVerifier
 import java.util.EnumSet
+
+// Reemplaza el BC antiguo integrado en Android por la versión empaquetada,
+ // que sí implementa X25519 y es necesaria para SSHJ.
+private fun installModernBouncyCastleProvider() {
+    Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME)
+    Security.insertProviderAt(BouncyCastleProvider(), 1)
+}
 
 private val Pink = Color(0xFFFF269B)
 private val PinkSoft = Color(0xFFFF75BC)
@@ -57,6 +66,7 @@ private const val REMOTE_DIR = "/roms/ports/coverhunt/mis_imagenes/"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installModernBouncyCastleProvider()
         setContent { CoverHuntScreen() }
     }
 }
